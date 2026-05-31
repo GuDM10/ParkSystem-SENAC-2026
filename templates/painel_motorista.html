@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-2">
+    <div class="row">
+        <div class="col-md-5 mb-4">
+            <div class="card shadow-sm border-0 rounded-3 mb-4 bg-white">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-dark mb-3">Cadastrar Veículo</h5>
+                    <form action="/cadastrar-veiculo" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Placa do Veículo</label>
+                            <input type="text" name="placa" class="form-control text-uppercase font-monospace fs-5" placeholder="ABC1D23" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label small fw-bold text-muted">Modelo</label>
+                                <input type="text" name="modelo" class="form-control" placeholder="Ex: Civic" required>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-bold text-muted">Cor</label>
+                                <input type="text" name="cor" class="form-control" placeholder="Ex: Cinza">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-3 fw-bold">Adicionar Veículo</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-3 bg-white mb-4">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-dark mb-3">Veículos sob minha Titularidade</h6>
+                    {% if carros %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr class="table-light text-muted small">
+                                        <th>Veículo</th>
+                                        <th>Placa</th>
+                                        <th class="text-end">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for c in carros %}
+                                    <tr>
+                                        <td>
+                                            <span class="fw-bold text-dark d-block">{{ c.modelo }}</span>
+                                            <small class="text-muted">{{ c.cor }}</small>
+                                        </td>
+                                        <td><span class="badge bg-secondary font-monospace fs-6">{{ c.placa }}</span></td>
+                                        <td class="text-end">
+                                            <form action="/remover-veiculo/{{ c.id }}" method="POST" onsubmit="return confirm('Tem certeza de que deseja remover este veículo?');" style="display:inline;">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1 rounded-3">Remover</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small my-2 text-center py-3">Nenhum veículo registado na sua conta.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-3 bg-white">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-dark mb-3">Ativar Nova Vaga Digital</h5>
+                    <form action="/estacionar" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Escolha um dos seus carros</label>
+                            <select name="carro_id" class="form-select" required>
+                                <option value="" disabled selected>Selecione...</option>
+                                {% for c in carros %}
+                                    <option value="{{ c.id }}">{{ c.modelo }} — {{ c.placa }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Código da Vaga</label>
+                                <input type="text" name="vaga" class="form-control text-uppercase font-monospace" placeholder="Ex: V-102" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Tempo (Minutos)</label>
+                                <select name="tempo" class="form-select">
+                                    <option value="30">30 Minutos</option>
+                                    <option value="60" selected>60 Minutos (1h)</option>
+                                    <option value="120">120 Minutos (2h)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-warning text-dark w-100 rounded-3 fw-bold">Confirmar e Estacionar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7 mb-4">
+            <div class="card shadow-sm border-0 rounded-3 bg-white h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-dark mb-4">Painel de Estacionamentos Correntes e Histórico</h5>
+                    
+                    {% if tickets %}
+                        {% for t in tickets %}
+                        <div class="card p-3 mb-3 border bg-white shadow-none rounded-3 position-relative">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-1">Vaga: <span class="badge bg-dark font-monospace">{{ t.vaga }}</span></h5>
+                                    <span class="fs-6 fw-bold text-primary font-monospace d-inline-block mt-1">{{ t.placa }}</span>
+                                    <span class="small text-muted"> — {{ t.modelo }}</span>
+                                </div>
+                                <div class="text-end">
+                                    {% if t.status == 'Pago' %}
+                                        <span class="badge bg-success p-2 text-uppercase fs-7">Pago / Concluído</span>
+                                    {% elif t.status == 'Multado' %}
+                                        <span class="badge bg-danger p-2 text-uppercase fs-7">Autuado</span>
+                                    {% else %}
+                                        {% if 'Irregular' in t.situacao %}
+                                            <span class="badge bg-danger p-2 text-uppercase fs-7">{{ t.situacao }}</span>
+                                        {% elif 'Tolerância' in t.situacao %}
+                                            <span class="badge bg-info text-dark p-2 text-uppercase fs-7">{{ t.situacao }}</span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark p-2 text-uppercase fs-7">Ativo / Regular</span>
+                                        {% endif %}
+                                        
+                                        <form action="/pagar-ticket/{{ t.id }}" method="POST" class="mt-2">
+                                            <button type="submit" class="btn btn-sm btn-success w-100 rounded-3 py-1">Dar Baixa / Pagar</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <hr class="text-muted opacity-25 my-2">
+                            <div class="row text-center mt-2">
+                                <div class="col-6 border-end">
+                                    <span class="small text-muted d-block">Estacionou às:</span>
+                                    <span class="fw-bold text-dark small">{{ t.inicio }}</span>
+                                </div>
+                                <div class="col-6">
+                                    <span class="small text-muted d-block">Prazo Limite:</span>
+                                    <span class="fw-bold text-danger small">{{ t.fim }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5 my-5 text-muted">
+                            <h6 class="fw-bold text-secondary">Nenhum histórico ou veículo ativo</h6>
+                            <p class="small text-muted px-4">Assim que registrar um veículo e reservar uma vaga, os dados e os prazos digitais aparecerão detalhados aqui.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

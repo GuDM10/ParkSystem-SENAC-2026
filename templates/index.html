@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    
+    <div class="col-md-4 mb-4">
+        {% if session['user_papel'] != 'detran' %}
+        <div class="card shadow-custom bg-white mb-4">
+            <div class="card-header bg-white border-0 pt-4 pb-0">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Nova Entrada</h5>
+            </div>
+            <div class="card-body">
+                <form action="/entrada" method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Placa do Veículo</label>
+                        <input type="text" class="form-control form-control-lg text-uppercase fw-bold bg-light border-0" name="placa" placeholder="ABC1Y34" required>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-7">
+                            <label class="form-label text-muted small fw-bold">Modelo</label>
+                            <input type="text" class="form-control border-0 bg-light" name="modelo" required placeholder="Ex: Corolla">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label text-muted small fw-bold">Cor</label>
+                            <input type="text" class="form-control border-0 bg-light" name="cor" placeholder="Preto">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label text-muted small fw-bold">Foto de Controle (Opcional)</label>
+                        <input type="file" class="form-control form-control-sm border-0 bg-light" name="imagem" accept="image/*">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 shadow-sm fw-bold">
+                        <i class="bi bi-check2-circle me-1"></i> Registrar Entrada
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card text-white bg-dark shadow-custom overflow-hidden position-relative" style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase tracking-wider opacity-75 small mb-1">Faturamento Gerado</h6>
+                        <h2 class="fw-bold mb-0">R$ {{ "%.2f"|format(total_ganho) }}</h2>
+                    </div>
+                    <div class="fs-1 opacity-25"><i class="bi bi-wallet2"></i></div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card shadow-custom border-start border-4 border-danger bg-white p-3">
+            <div class="card-body">
+                <h5 class="fw-bold text-danger"><i class="bi bi-shield-fill-check me-2"></i>Auditoria DETRAN</h5>
+                <p class="text-muted small">Você está conectado em modo de leitura governamental. Este painel fiscaliza a rotatividade urbana e conformidade de imagens públicas das vias.</p>
+                <div class="p-3 bg-light rounded-3 text-center mt-3">
+                    <span class="text-muted small d-block">Veículos Monitorados Agora</span>
+                    <span class="display-5 fw-bold text-dark">{{ ativos|length }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-custom bg-white mb-4">
+            <div class="card-header bg-white border-0 pt-4 pb-2 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-grid-fill text-warning me-2"></i>Pátio em Tempo Real</h5>
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-2 small fw-normal">{{ ativos|length }} carros estacionados</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light text-muted small uppercase">
+                            <tr>
+                                <th class="ps-4">Foto</th>
+                                <th>Identificação</th>
+                                <th>Registro de Entrada</th>
+                                <th>Responsável</th>
+                                {% if session['user_papel'] != 'detran' %}<th class="text-end pe-4">Ação</th>{% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if ativos %}
+                                {% for v in ativos %}
+                                <tr>
+                                    <td class="ps-4" style="width: 80px;">
+                                        {% if v.imagem and v.imagem != 'default_car.png' %}
+                                            <img src="/static/uploads/{{ v.imagem }}" class="rounded-3 border shadow-sm" style="width: 50px; height: 50px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="bg-light rounded-3 d-flex align-items-center justify-content-center border" style="width: 50px; height: 50px;">
+                                                <i class="bi bi-camera text-muted"></i>
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-dark font-monospace px-2 py-1.5 mb-1 shadow-sm fs-6" style="letter-spacing: 1px; border: 2px solid #fff;">{{ v.placa }}</span>
+                                        <div class="text-dark fw-bold small">{{ v.modelo }} <span class="badge bg-secondary opacity-75 font-normal small-text">{{ v.cor }}</span></div>
+                                    </td>
+                                    <td class="small text-dark">
+                                        <i class="bi bi-clock text-muted me-1"></i> {{ v.entrada.strftime('%H:%M:%S') }}
+                                    </td>
+                                    <td class="small text-muted">
+                                        <i class="bi bi-person me-1"></i> {{ v.operador_entrada.split('@')[0] }}
+                                    </td>
+                                    {% if session['user_papel'] != 'detran' %}
+                                    <td class="text-end pe-4">
+                                        <a href="/checkout/{{ v.id }}" class="btn btn-danger btn-sm rounded-pill px-3 shadow-sm">
+                                            Baixa <i class="bi bi-box-arrow-right ms-1"></i>
+                                        </a>
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <div class="fs-2 mb-2 text-opacity-25"><i class="bi bi-emoji-smile"></i></div>
+                                        Nenhum veículo operando no pátio neste momento.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

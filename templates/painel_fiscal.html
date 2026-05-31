@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger"></i> Painel Operacional do Fiscal de Rua</h3>
+    <p class="text-muted small">Gerenciamento dinâmico de vagas ativas na via. O fiscal possui total autonomia para registrar autuações manuais.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mb-4">
+        <div class="card shadow-sm bg-white border-0 rounded-3">
+            <div class="card-header bg-light fw-bold text-dark border-0 pt-3">Veículos Estacionados sob Monitoramento ({{ vagas|length }})</div>
+            <div class="card-body p-0 table-responsive" style="max-height: 450px;">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr class="table-light text-muted">
+                            <th class="ps-4">Vaga</th>
+                            <th>Veículo / Dados</th>
+                            <th>Prazo Final</th>
+                            <th>Situação do Cronômetro</th>
+                            <th class="pe-4 text-end">Ação do Agente</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if vagas %}
+                            {% for v in vagas %}
+                            <tr>
+                                <td class="ps-4"><span class="badge bg-dark px-3 py-2 fs-6 rounded-3">{{ v.vaga }}</span></td>
+                                <td>
+                                    <strong class="font-monospace text-primary fs-6">{{ v.placa }}</strong><br>
+                                    <span class="text-muted">{{ v.modelo }}</span>
+                                </td>
+                                <td><code>{{ v.fim.split(' ')[1] }}</code></td>
+                                <td>
+                                    {% if v.situacao == "Regular" %}
+                                        <span class="badge bg-success p-2">Dentro do Prazo</span>
+                                    {% elif v.situacao == "Tolerância (Até 5 min)" %}
+                                        <span class="badge bg-warning text-dark p-2">Tolerância Crítica</span>
+                                    {% else %}
+                                        <span class="badge bg-danger p-2">Irregular / Expirado</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <form action="/aplicar-multa/{{ v.id }}" method="POST" onsubmit="return confirm('Confirmar aplicação de multa manual para o veículo {{ v.placa }}?');">
+                                        <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold shadow-sm">
+                                            <i class="bi bi-file-earmark-diff"></i> Aplicar Multa Manual
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-check-circle text-success fs-1 mb-2 d-block"></i>
+                                    Nenhum veículo estacionado ou ativo nas vias públicas no momento.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm bg-white border-0 rounded-3">
+            <div class="card-header bg-dark text-white fw-bold pt-3 pb-3 rounded-top-3">
+                <i class="bi bi-journal-text me-2 text-warning"></i>Histórico Recente de Infrações
+            </div>
+            <div class="card-body p-0 overflow-auto" style="max-height: 450px;">
+                {% if multas %}
+                    <div class="list-group list-group-flush">
+                        {% for m in multas %}
+                        <div class="list-group-item p-3">
+                            <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                <span class="badge bg-danger font-monospace fs-6">{{ m.placa }}</span>
+                                <strong class="text-danger small">R$ {{ "%.2f"|format(m.valor) }}</strong>
+                            </div>
+                            <small class="text-muted d-block mt-2"><i class="bi bi-geo-alt"></i> Localização: Vaga {{ m.vaga }}</small>
+                            <small class="text-muted d-block"><i class="bi bi-person-badge"></i> Autuado por: {{ m.fiscal_responsavel }}</small>
+                            <small class="text-muted d-block text-end font-monospace" style="font-size:10px;">{{ m.data_hora }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-center py-5 text-muted my-0 small">Nenhuma autuação lavrada no sistema hoje.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

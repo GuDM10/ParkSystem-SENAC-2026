@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">Confirmar Saída de Veículo</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th>Placa:</th>
+                        <td><span class="badge bg-secondary fs-5">{{ veiculo.placa }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>Veículo:</th>
+                        <td>{{ veiculo.modelo }} ({{ veiculo.cor }})</td>
+                    </tr>
+                    <tr>
+                        <th>Hora de Entrada:</th>
+                        <td>{{ veiculo.entrada.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                    </tr>
+                    <tr>
+                        <th>Hora de Saída (Agora):</th>
+                        <td>{{ saida_simulada.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                    </tr>
+                </table>
+
+                <hr>
+
+                <div class="text-center my-4">
+                    <p class="text-muted mb-1">VALOR TOTAL A PAGAR</p>
+                    <h1 class="text-danger">R$ {{ "%.2f"|format(valor_estimado) }}</h1>
+                </div>
+
+                <form action="/checkout/{{ veiculo.id }}" method="POST">
+                    <div class="d-flex justify-content-between">
+                        <a href="/" class="btn btn-outline-secondary">Voltar / Cancelar</a>
+                        <button type="submit" class="btn btn-danger btn-lg">Receber e Finalizar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
